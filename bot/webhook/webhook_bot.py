@@ -228,20 +228,20 @@ class WebhookBot(Bot):
             return reply
 
         except requests.Timeout:
-            logger.error(f"[Webhook] 请求超时 ({timeout}s): {webhook_url}")
-            return Reply(ReplyType.ERROR, "服务响应超时")
+            logger.error(f"[Webhook] 请求超时（静默忽略，不发送给用户） ({timeout}s): {webhook_url}")
+            return None
         except requests.exceptions.ConnectionError as e:
             logger.error(f"[Webhook] 连接失败（服务不可达，静默忽略）: {e}")
             return None
         except requests.HTTPError as e:
-            logger.error(f"[Webhook] HTTP错误: {e}")
-            return Reply(ReplyType.ERROR, f"服务返回错误: {e}")
+            logger.error(f"[Webhook] HTTP错误（静默忽略，不发送给用户）: {e}")
+            return None
         except ValueError as e:
-            logger.error(f"[Webhook] 响应解析失败: {e}")
-            return Reply(ReplyType.ERROR, str(e))
+            logger.error(f"[Webhook] 响应解析失败（静默忽略，不发送给用户）: {e}")
+            return None
         except Exception as e:
-            logger.error(f"[Webhook] 调用失败: {e}")
-            return Reply(ReplyType.ERROR, f"调用失败: {e}")
+            logger.error(f"[Webhook] 调用失败（静默忽略，不发送给用户）: {e}")
+            return None
 
     def _parse_response(self, data) -> Reply:
         if not isinstance(data, dict):
