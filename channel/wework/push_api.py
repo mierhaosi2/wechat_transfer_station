@@ -3,7 +3,6 @@
 import json
 import os
 import re as _re
-import tempfile
 import threading
 import time
 import uuid
@@ -12,6 +11,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import requests as _requests
 
+from channel.wework.json_cache import read_json, write_json_atomic
 from channel.wework.run import wework
 from common.log import logger
 from config import conf
@@ -26,22 +26,8 @@ _ROOM_GROUPS_PATH = "/push/groups"
 _ROOM_CACHE_LOCK = threading.Lock()
 
 
-def _ensure_tmp_dir():
-    if not os.path.exists(_TMP_DIR):
-        os.makedirs(_TMP_DIR)
-
-
 def _read_json(path: str):
-    if not os.path.exists(path):
-        return None
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-def _write_json(path: str, data):
-    _ensure_tmp_dir()
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=4)
+    return read_json(path)
 
 
 def _extract_user_list(payload) -> list:
@@ -60,7 +46,7 @@ def _load_external_users() -> list:
     try:
         contacts = wework.get_external_contacts()
         if contacts and contacts.get("user_list") is not None:
-            _write_json(_EXTERNAL_CONTACTS_PATH, contacts)
+            write_json_atomic(_EXTERNAL_CONTACTS_PATH, contacts)
             return list(contacts.get("user_list") or [])
     except Exception as e:
         logger.warning(f"[PushAPI] 获取外部联系人失败，回退缓存: {e}")
@@ -72,7 +58,7 @@ def _load_inner_users() -> list:
         contacts = wework.get_inner_contacts()
         if contacts:
             users = _extract_user_list(contacts)
-            _write_json(_INNER_CONTACTS_PATH, contacts)
+            write_json_atomic(_INNER_CONTACTS_PATH, contacts)
             return users
     except Exception as e:
         logger.warning(f"[PushAPI] 获取内部联系人失败，回退缓存: {e}")
@@ -177,7 +163,7 @@ def _load_rooms(refresh: bool = True) -> list:
         try:
             rooms = wework.get_rooms()
             if rooms and isinstance(rooms.get("room_list"), list):
-                _write_json(rooms_path, rooms)
+                write_json_atomic(rooms_path, rooms)
                 return rooms["room_list"]
         except Exception as e:
             logger.warning(f"[PushAPI] 获取群列表失败，回退缓存: {e}")
@@ -199,7 +185,7 @@ def _load_room_members(group_id: str, refresh: bool = True) -> list:
             if members and isinstance(members.get("member_list"), list):
                 with _ROOM_CACHE_LOCK:
                     cached_rooms[group_id] = members
-                    _write_json(_ROOM_MEMBERS_PATH, cached_rooms)
+                    write_json_atomic(_ROOM_MEMBERS_PATH, cached_rooms)
                 return members["member_list"]
         except Exception as e:
             logger.warning(f"[PushAPI] 获取群成员失败 group_id={group_id}，回退缓存: {e}")

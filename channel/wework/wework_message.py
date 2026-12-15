@@ -7,6 +7,7 @@ import pilk
 
 from bridge.context import ContextType
 from channel.chat_message import ChatMessage
+from channel.wework.json_cache import write_json_atomic
 from common.log import logger
 from ntwork.const import send_type
 
@@ -196,8 +197,7 @@ class WeworkMessage(ChatMessage):
                                         break
                             logger.info(f"[WX][入群] 群主 id={self.group_owner_id} name={self.group_owner_name}")
 
-                    with open(os.path.join(directory, 'wework_room_members.json'), 'w', encoding='utf-8') as f:
-                        json.dump(result, f, ensure_ascii=False, indent=4)
+                    write_json_atomic(os.path.join(directory, 'wework_room_members.json'), result)
                     logger.info("有新成员加入，已自动更新群成员列表缓存！")
             else:
                 raise NotImplementedError(

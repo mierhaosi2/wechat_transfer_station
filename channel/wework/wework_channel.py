@@ -18,6 +18,7 @@ from common.log import logger
 from common.time_check import time_checker
 from common.utils import compress_imgfile, fsize
 from config import conf
+from channel.wework.json_cache import write_json_atomic
 from channel.wework.run import wework
 from channel.wework import run
 from channel.wework.push_api import start_push_api
@@ -245,10 +246,8 @@ class WeworkChannel(ChatChannel):
         if not os.path.exists(directory):
             os.makedirs(directory)
         # 将contacts保存到json文件中
-        with open(os.path.join(directory, 'wework_contacts.json'), 'w', encoding='utf-8') as f:
-            json.dump(contacts, f, ensure_ascii=False, indent=4)
-        with open(os.path.join(directory, 'wework_rooms.json'), 'w', encoding='utf-8') as f:
-            json.dump(rooms, f, ensure_ascii=False, indent=4)
+        write_json_atomic(os.path.join(directory, 'wework_contacts.json'), contacts)
+        write_json_atomic(os.path.join(directory, 'wework_rooms.json'), rooms)
         # 创建一个空字典来保存结果
         result = {}
 
@@ -264,8 +263,7 @@ class WeworkChannel(ChatChannel):
             result[room_wxid] = room_members
 
         # 将结果保存到json文件中
-        with open(os.path.join(directory, 'wework_room_members.json'), 'w', encoding='utf-8') as f:
-            json.dump(result, f, ensure_ascii=False, indent=4)
+        write_json_atomic(os.path.join(directory, 'wework_room_members.json'), result)
         logger.info("wework程序初始化完成········")
         start_push_api()
         run.forever()
